@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Профіль | TimeTracker</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        [v-cloak] { display: none; }
+    </style>
+</head>
+<body class="d-flex flex-column min-vh-100 bg-light">
+
+    <div id="app" class="d-flex flex-column min-vh-100" v-cloak>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+            <div class="container">
+                <a class="navbar-brand" href="index.html">
+                    <strong>⏳ TimeTracker</strong>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            <a class="nav-link" href="index.html">Робоча сторінка</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" href="profile.html">Профіль</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="about.html">Про додаток</a>
+                        </li>
+                    </ul>
+                    <ul class="navbar-nav">
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" @click.prevent="handleLogout">Вийти</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container my-5 flex-grow-1">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-white">
+                            <h3 class="mb-0 text-center py-2">Мій профіль</h3>
+                        </div>
+                        <div class="card-body p-4">
+                            
+                            <div v-if="user">
+                                <div class="text-center mb-4">
+                                    <div class="bg-secondary text-white rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 100px; height: 100px; font-size: 3rem;">
+                                        {{ getInitials(user.name) }}
+                                    </div>
+                                    <h4 class="mt-3">{{ user.name }}</h4>
+                                    <p class="text-muted">Користувач системи</p>
+                                </div>
+
+                                <div v-if="errorMessage" class="alert alert-danger" role="alert">
+                                    {{ errorMessage }}
+                                </div>
+                                <div v-if="successMessage" class="alert alert-success" role="alert">
+                                    {{ successMessage }}
+                                </div>
+
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-striped align-middle">
+                                        <tbody>
+                                            <tr>
+                                                <th scope="row" class="w-25">Ім'я</th>
+                                                <td>
+                                                    <span v-if="!isEditMode">{{ user.name }}</span>
+                                                    <input v-else type="text" v-model="editableUser.name" class="form-control" required>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <th scope="row">Email</th>
+                                                <td>
+                                                    <span>{{ user.email }}</span>
+                                                    <small v-if="isEditMode" class="text-muted d-block mt-1">(Email не підлягає зміні)</small>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <th scope="row">Стать</th>
+                                                <td>
+                                                    <span v-if="!isEditMode">{{ user.gender }}</span>
+                                                    <select v-else v-model="editableUser.gender" class="form-select" required>
+                                                        <option value="Чоловіча">Чоловіча</option>
+                                                        <option value="Жіноча">Жіноча</option>
+                                                        <option value="Інша">Інша</option>
+                                                    </select>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <th scope="row">Дата народження</th>
+                                                <td>
+                                                    <span v-if="!isEditMode">{{ formatDate(user.birthDate) }}</span>
+                                                    <input v-else type="date" v-model="editableUser.birthDate" class="form-control" required>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                
+                                <div class="text-center mt-4">
+                                    <div v-if="!isEditMode">
+                                        <button class="btn btn-primary px-4" @click="startEdit">Редагувати профіль</button>
+                                    </div>
+                                    <div v-else class="d-flex justify-content-center gap-2">
+                                        <button class="btn btn-success px-4" @click="saveProfile">Зберегти</button>
+                                        <button class="btn btn-secondary px-4" @click="cancelEdit">Скасувати</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="bg-dark text-secondary text-center py-3 mt-auto">
+            <div class="container">
+                <p class="mb-0 small">Лабораторна робота №3 з Web-дизайну. Розробив: студент групи КВ-33 Колбут Віталій.</p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    user: null,
+                    editableUser: null,
+                    isEditMode: false,
+                    errorMessage: '',
+                    successMessage: ''
+                }
+            },
+            created() {
+                const localData = localStorage.getItem('currentUser');
+                if (localData) {
+                    this.user = JSON.parse(localData);
+                } else {
+                    window.location.href = 'login.html';
+                }
+            },
+            methods: {
+                getInitials(name) {
+                    if (!name) return 'U';
+                    return name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
+                },
+                formatDate(dateStr) {
+                    if (!dateStr) return '';
+                    const parts = dateStr.split('-');
+                    if (parts.length === 3) {
+                        return `${parts[2]}.${parts[1]}.${parts[0]}`;
+                    }
+                    return dateStr;
+                },
+                startEdit() {
+                    this.editableUser = { ...this.user };
+                    this.isEditMode = true;
+                    this.errorMessage = '';
+                    this.successMessage = '';
+                },
+                cancelEdit() {
+                    this.isEditMode = false;
+                    this.editableUser = null;
+                },
+                async saveProfile() {
+                    this.errorMessage = '';
+                    this.successMessage = '';
+                    try {
+                        const response = await fetch('http://localhost:3000/api/profile/update', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                id: this.editableUser.id,
+                                name: this.editableUser.name,
+                                gender: this.editableUser.gender,
+                                birthDate: this.editableUser.birthDate
+                            })
+                        });
+
+                        const data = await response.json();
+
+                        if (!response.ok) {
+                            throw new Error(data.error || 'Помилка оновлення профілю');
+                        }
+
+                        this.user = { ...this.editableUser };
+                        localStorage.setItem('currentUser', JSON.stringify(this.user));
+                        this.isEditMode = false;
+                        this.successMessage = 'Профіль успішно оновлено!';
+                        
+                    } catch (error) {
+                        this.errorMessage = error.message;
+                    }
+                },
+                handleLogout() {
+                    localStorage.removeItem('currentUser');
+                    window.location.href = 'login.html';
+                }
+            }
+        }).mount('#app');
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

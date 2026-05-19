@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Облік робочого часу | TimeTracker</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        .timer-display {
+            font-size: clamp(3rem, 10vw, 4rem);
+            font-weight: bold;
+            font-family: monospace;
+        }
+        [v-cloak] { display: none; }
+    </style>
+</head>
+<body class="d-flex flex-column min-vh-100 bg-light">
+
+    <div id="app" class="d-flex flex-column min-vh-100" v-cloak>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+            <div class="container">
+                <a class="navbar-brand" href="index.html">
+                    <strong>⏳ TimeTracker</strong>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            <a class="nav-link active" href="index.html">Робоча сторінка</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="profile.html">Профіль</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="about.html">Про додаток</a>
+                        </li>
+                    </ul>
+                    <ul class="navbar-nav align-items-lg-center">
+                        <li class="nav-item me-3 d-none d-lg-block">
+                            <span class="text-light m-0">
+                                Вітаємо, {{ user ? user.name : '' }}!
+                            </span>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" @click.prevent="handleLogout">Вийти</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container my-4 flex-grow-1">
+            <div class="row justify-content-center">
+                
+                <div class="col-12 col-lg-8 mb-4">
+                    <div class="card shadow-sm text-center">
+                        <div class="card-body py-4 py-md-5">
+                            <h2 class="card-title mb-4 h3">Поточне завдання</h2>
+                            
+                            <div class="input-group mb-4 mx-auto" style="max-width: 500px;">
+                                <span class="input-group-text d-none d-sm-block">Назва:</span>
+                                <input type="text" v-model="taskName" :disabled="isRunning && !isPaused" class="form-control" placeholder="Наприклад: Розробка лабораторної роботи">
+                            </div>
+
+                            <div class="timer-display text-primary mb-4">
+                                {{ formattedTime }}
+                            </div>
+
+                            <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+                                <button v-if="!isRunning || isPaused" @click="startTimer" class="btn btn-success btn-lg px-4">▶ Запуск</button>
+                                <button v-if="isRunning && !isPaused" @click="pauseTimer" class="btn btn-warning btn-lg px-4 text-white">⏸ Призупинити</button>
+                                <button @click="stopTimer" :disabled="!isRunning && seconds === 0" class="btn btn-danger btn-lg px-4">⏹ Зупинити та зберегти</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-lg-10">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                            <h4 class="mb-0 h5 py-1">Історія сеансів роботи</h4>
+                            <span class="badge bg-secondary">Всього записів: {{ tasks.length }}</span>
+                        </div>
+                        <div class="card-body p-0 p-sm-3">
+                            <div v-if="tasks.length === 0" class="text-center py-4 text-muted">
+                                Ви ще не зберегли жодного сеансу роботи.
+                            </div>
+                            <div v-else class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th class="ps-3">#</th>
+                                            <th>Назва завдання</th>
+                                            <th>Початок</th>
+                                            <th>Кінець</th>
+                                            <th>Тривалість</th>
+                                            <th class="pe-3 text-end">Дії</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr v-for="(task, index) in tasks" :key="task.id">
+                                            <td class="ps-3">{{ index + 1 }}</td>
+                                            <td>{{ task.name }}</td>
+                                            <td>{{ task.startTime }}</td>
+                                            <td>{{ task.endTime }}</td>
+                                            <td><span class="badge bg-info text-dark font-monospace">{{ task.duration }}</span></td>
+                                            <td class="pe-3 text-end text-nowrap">
+                                                <button @click="deleteTask(task.id)" class="btn btn-sm btn-outline-danger">✖</button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+        <footer class="bg-dark text-secondary text-center py-3 mt-auto">
+            <div class="container">
+                <p class="mb-0 small">Лабораторна робота №3 з Web-дизайну. Розробив: студент групи КВ-33 Колбут Віталій.</p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    user: null,
+                    taskName: '',
+                    seconds: 0,
+                    timerInterval: null,
+                    isRunning: false,
+                    isPaused: false,
+                    startTimeStr: '',
+                    tasks: []
+                }
+            },
+            computed: {
+                formattedTime() {
+                    const hrs = String(Math.floor(this.seconds / 3600)).padStart(2, '0');
+                    const mins = String(Math.floor((this.seconds % 3600) / 60)).padStart(2, '0');
+                    const secs = String(this.seconds % 60).padStart(2, '0');
+                    return `${hrs}:${mins}:${secs}`;
+                }
+            },
+            created() {
+                const localData = localStorage.getItem('currentUser');
+                if (localData) {
+                    this.user = JSON.parse(localData);
+                    this.fetchTasks();
+                } else {
+                    window.location.href = 'login.html';
+                }
+            },
+            methods: {
+                startTimer() {
+                    if (!this.taskName.trim()) {
+                        alert('Будь ласка, введіть назву завдання перед запуском таймера.');
+                        return;
+                    }
+                    if (!this.isRunning) {
+                        const now = new Date();
+                        this.startTimeStr = now.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    }
+                    this.isRunning = true;
+                    this.isPaused = false;
+                    
+                    this.timerInterval = setInterval(() => {
+                        this.seconds++;
+                    }, 1000);
+                },
+                pauseTimer() {
+                    clearInterval(this.timerInterval);
+                    this.isPaused = true;
+                },
+                async stopTimer() {
+                    clearInterval(this.timerInterval);
+                    const now = new Date();
+                    const endTimeStr = now.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    
+                    const durationStr = this.formattedTime;
+                    const savedName = this.taskName;
+
+                    if (this.seconds > 0) {
+                        try {
+                            const response = await fetch('http://localhost:3000/api/tasks', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify({
+                                    userId: this.user.id,
+                                    name: savedName,
+                                    startTime: this.startTimeStr,
+                                    endTime: endTimeStr,
+                                    duration: durationStr
+                                })
+                            });
+
+                            if (!response.ok) throw new Error('Помилка при збереженні завдання');
+                            
+                            this.fetchTasks();
+                        } catch (error) {
+                            alert(error.message);
+                        }
+                    }
+
+                    this.isRunning = false;
+                    this.isPaused = false;
+                    this.seconds = 0;
+                    this.taskName = '';
+                    this.startTimeStr = '';
+                },
+                async fetchTasks() {
+                    try {
+                        const response = await fetch(`http://localhost:3000/api/tasks?userId=${this.user.id}`);
+                        if (!response.ok) throw new Error('Помилка завантаження історії');
+                        this.tasks = await response.json();
+                    } catch (error) {
+                        console.error(error.message);
+                    }
+                },
+                async deleteTask(id) {
+                    if (!confirm('Ви впевнені, що хочете видалити цей запис?')) return;
+                    try {
+                        const response = await fetch(`http://localhost:3000/api/tasks/${id}`, {
+                            method: 'DELETE'
+                        });
+                        if (!response.ok) throw new Error('Помилка при видаленні');
+                        this.fetchTasks();
+                    } catch (error) {
+                        alert(error.message);
+                    }
+                },
+                handleLogout() {
+                    localStorage.removeItem('currentUser');
+                    window.location.href = 'login.html';
+                }
+            }
+        }).mount('#app');
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вхід | TimeTracker</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body class="d-flex flex-column min-vh-100 bg-light">
+
+    <div id="app" class="d-flex flex-column min-vh-100">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+            <div class="container">
+                <a class="navbar-brand" href="index.html">
+                    <strong>⏳ TimeTracker</strong>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            <a class="nav-link" href="index.html">Робоча сторінка</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="profile.html">Профіль</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="about.html">Про додаток</a>
+                        </li>
+                    </ul>
+                    <ul class="navbar-nav">
+                        <li class="nav-item">
+                            <a class="nav-link active" href="login.html">Вхід</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link btn btn-outline-light btn-sm ms-lg-2 mt-2 mt-lg-0" href="register.html">Реєстрація</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container my-5 flex-grow-1 d-flex align-items-center justify-content-center">
+            <div class="card shadow-sm w-100" style="max-width: 400px;">
+                <div class="card-body p-4 p-md-5">
+                    <h3 class="card-title text-center mb-4">Вхід до системи</h3>
+                    
+                    <div v-if="errorMessage" class="alert alert-danger" role="alert">
+                        {{ errorMessage }}
+                    </div>
+
+                    <form @submit.prevent="handleLogin">
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Електронна пошта</label>
+                            <input type="email" v-model="credentials.email" class="form-control" id="email" placeholder="name@example.com" required>
+                        </div>
+                        <div class="mb-4">
+                            <label for="password" class="form-label">Пароль</label>
+                            <input type="password" v-model="credentials.password" class="form-control" id="password" placeholder="Введіть ваш пароль" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 btn-lg">Увійти</button>
+                        <div class="text-center mt-3">
+                            <small class="text-muted">Немає акаунту? <a href="register.html" class="text-decoration-none">Зареєструватися</a></small>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+
+        <footer class="bg-dark text-secondary text-center py-3 mt-auto">
+            <div class="container">
+                <p class="mb-0 small">Лабораторна робота №3 з Web-дизайну. Розробив: student групи КВ-33 Колбут Віталій.</p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    credentials: {
+                        email: '',
+                        password: ''
+                    },
+                    errorMessage: ''
+                }
+            },
+            methods: {
+                async handleLogin() {
+                    this.errorMessage = '';
+                    try {
+                        const response = await fetch('http://localhost:3000/api/login', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(this.credentials)
+                        });
+
+                        const data = await response.json();
+
+                        if (!response.ok) {
+                            throw new Error(data.error || 'Неправильний email або пароль');
+                        }
+
+                        // Зберігаємо дані сесії локально, щоб відобразити в профілі
+                        localStorage.setItem('currentUser', JSON.stringify(data.user));
+                        
+                        // Перенаправлення на головну робочу сторінку
+                        window.location.href = 'index.html';
+
+                    } catch (error) {
+                        this.errorMessage = error.message;
+                    }
+                }
+            }
+        }).mount('#app');
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

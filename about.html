@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Про додаток | TimeTracker</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        [v-cloak] { display: none; }
+    </style>
+</head>
+<body class="d-flex flex-column min-vh-100 bg-light">
+
+    <div id="app" class="d-flex flex-column min-vh-100" v-cloak>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+            <div class="container">
+                <a class="navbar-brand" href="index.html">
+                    <strong>⏳ TimeTracker</strong>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            <a class="nav-link" href="index.html">Робоча сторінка</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="profile.html">Профіль</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" href="about.html">Про додаток</a>
+                        </li>
+                    </ul>
+                    <ul class="navbar-nav">
+                        <li v-if="isLoggedIn" class="nav-item">
+                            <a class="nav-link" href="#" @click.prevent="handleLogout">Вийти</a>
+                        </li>
+                        <template v-else>
+                            <li class="nav-item">
+                                <a class="nav-link" href="login.html">Вхід</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link btn btn-outline-light btn-sm ms-lg-2 mt-2 mt-lg-0" href="register.html">Реєстрація</a>
+                            </li>
+                        </template>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container my-5 flex-grow-1 d-flex align-items-center justify-content-center">
+            <div class="card shadow-sm w-100" style="max-width: 600px;">
+                <div class="card-body p-5 text-center">
+                    <div class="mb-4" style="font-size: 5rem;">
+                        ⏳
+                    </div>
+                    <h2 class="card-title fw-bold mb-3">TimeTracker</h2>
+                    <h5 class="text-muted mb-4">Система обліку робочого часу</h5>
+                    
+                    <p class="card-text text-start mb-3">
+                        <strong>TimeTracker</strong> — це сучасний веб-додаток, розроблений для ефективного управління часом[cite: 39]. Переведений на прогресивний фреймворк VueJS, він дозволяє інтерактивно фіксувати тривалість виконання ваших завдань з автоматичним асинхронним збереженням результатів на сервері[cite: 86, 87].
+                    </p>
+                    <ul class="text-start mb-4">
+                        <li>Реактивний запуск, призупинення та зупинка таймера без перезавантаження сторінки[cite: 39].</li>
+                        <li>Надійне збереження історії сеансів роботи у базі даних SQLite.</li>
+                        <li>Динамічне керування та швидке редагування особистих даних користувача.</li>
+                    </ul>
+                    
+                    <div class="alert alert-info mt-4" role="alert">
+                        Цей додаток модернізовано в рамках лабораторної роботи №3 з дисципліни "Web-дизайн"[cite: 83, 85].
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="bg-dark text-secondary text-center py-3 mt-auto">
+            <div class="container">
+                <p class="mb-0 small">Лабораторна робота №3 з Web-дизайну. Розробив: студент групи КВ-33 Колбут Віталій.</p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    isLoggedIn: false
+                }
+            },
+            created() {
+                this.isLoggedIn = !!localStorage.getItem('currentUser');
+            },
+            methods: {
+                handleLogout() {
+                    localStorage.removeItem('currentUser');
+                    this.isLoggedIn = false;
+                    window.location.href = 'login.html';
+                }
+            }
+        }).mount('#app');
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
